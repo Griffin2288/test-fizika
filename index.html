@@ -10,20 +10,44 @@
   .q { background: #fff; border: 1px solid #e3e6ea; border-radius: 10px; padding: 1.1rem 1.3rem; margin: 1rem 0; }
   .q h3 { margin: 0 0 .6rem; font-size: 1.02rem; }
   label { display: block; margin: .35rem 0; cursor: pointer; }
+  input[type="text"] { font-size: 1rem; padding: .6rem .8rem; border: 1px solid #c8ccd1; border-radius: 8px; width: 100%; box-sizing: border-box; margin-top: .4rem; }
   button { background: #2b6cb0; color: #fff; border: none; border-radius: 8px; padding: .7rem 1.4rem; font-size: 1rem; cursor: pointer; margin-top: .5rem; }
   button:disabled { opacity: .5; cursor: default; }
+  button.secondary { background: #64748b; }
+  #namebox { background: #fff; border: 1px solid #e3e6ea; border-radius: 10px; padding: 1.2rem 1.4rem; margin: 1rem 0; }
   #result { margin-top: 1.5rem; background: #fff; border: 1px solid #e3e6ea; border-radius: 10px; padding: 1.2rem 1.4rem; }
   .correct { color: #1a7f37; }
   .wrong { color: #b00020; }
   .hidden { display: none; }
+  #status { margin-top: .6rem; font-size: .92rem; }
 </style>
 </head>
 <body>
 <h1>Тест по физике: поверхностное натяжение и агрегатные состояния</h1>
-<p id="info">15 вопросов. В конце — оценка по 5-балльной шкале.</p>
+<p id="info">15 вопросов. В конце — оценка по 5-балльной шкале и отправка результата учителю.</p>
+
+<div id="namebox">
+  <label for="name"><b>Твоё имя и фамилия</b> (будут видны в отчёте учителю)</label>
+  <input type="text" id="name" placeholder="Например: Иванов Иван">
+</div>
+
 <div id="quiz"></div>
 <button id="submit" onclick="grade()">Проверить</button>
 <div id="result" class="hidden"></div>
+
+<!-- Форма отправки: FormSubmit, адрес учителя — ниже -->
+<form id="to-teacher" class="hidden" action="https://formsubmit.co/shdimanshediman@gmail.com" method="POST">
+  <input type="hidden" name="Имя" id="f-name">
+  <input type="hidden" name="Правильных ответов" id="f-correct">
+  <input type="hidden" name="Всего вопросов" id="f-total">
+  <input type="hidden" name="Процент" id="f-pct">
+  <input type="hidden" name="Оценка" id="f-mark">
+  <input type="hidden" name="_subject" value="Результат теста по физике">
+  <input type="hidden" name="_captcha" value="false">
+  <input type="hidden" name="_autoresponder" value="Результат получен">
+  <button type="submit" class="secondary" id="send-btn">Отправить результат учителю</button>
+  <p id="status"></p>
+</form>
 
 <script>
 const questions = [
@@ -41,7 +65,7 @@ const questions = [
   { q: "В каком агрегатном состоянии молекулы расположены наиболее упорядоченно и сохраняют и форму, и объём?", a: 0,
     o: ["Твёрдое", "Жидкое", "Газообразное", "Во всех одинаково"] },
   { q: "Как называется переход из твёрдого состояния сразу в газообразное?", a: 3,
-    o: ["Плавление", "Испарение", "Конденсация", "Сублимация (возгонка)"] },
+    o: ["Плавление", "Испарение", "Кристаллизация", "Сублимация (возгонка)"] },
   { q: "При каком процессе жидкость переходит в пар со свободной поверхности?", a: 1,
     o: ["Кипение", "Испарение", "Кристаллизация", "Конденсация"] },
   { q: "Что такое критическая температура?", a: 2,
@@ -72,6 +96,9 @@ questions.forEach((item, i) => {
 });
 
 function grade() {
+  const name = document.getElementById("name").value.trim();
+  if (!name) { alert("Сначала введи имя и фамилию — оно попадёт в отчёт учителю."); return; }
+
   let correct = 0;
   questions.forEach((item, i) => {
     const sel = document.querySelector(`input[name="q${i}"]:checked`);
@@ -88,10 +115,23 @@ function grade() {
   res.classList.remove("hidden");
   res.innerHTML = `<h3>Результат</h3>
     <p>Правильных ответов: <b>${correct}</b> из ${questions.length} (${pct}%)</p>
-    <p>Оценка: <b>${mark}</b> ${mark === 5 ? "— отлично" : mark === 4 ? "— хорошо" : mark === 3 ? "— удовлетворительно" : "— нужно повторить тему"}</p>
-    <button onclick="location.reload()">Пройти ещё раз</button>`;
+    <p>Оценка: <b>${mark}</b> ${mark === 5 ? "— отлично" : mark === 4 ? "— хорошо" : mark === 3 ? "— удовлетворительно" : "— нужно повторить тему"}</p>`;
+
+  // Заполняем скрытую форму для учителя
+  document.getElementById("f-name").value = name;
+  document.getElementById("f-correct").value = correct;
+  document.getElementById("f-total").value = questions.length;
+  document.getElementById("f-pct").value = pct + "%";
+  document.getElementById("f-mark").value = mark;
+  document.getElementById("to-teacher").classList.remove("hidden");
   document.getElementById("submit").disabled = true;
 }
+
+// После первой отправки FormConfirm: прячем кнопку, чтобы не слали повторно
+document.getElementById("to-teacher").addEventListener("submit", function () {
+  document.getElementById("status").textContent = "Отправляем… Письмо уйдёт на адрес учителя. Не закрывай страницу, пока не увидишь подтверждение FormSubmit.";
+  document.getElementById("send-btn").disabled = true;
+});
 </script>
 </body>
 </html>
